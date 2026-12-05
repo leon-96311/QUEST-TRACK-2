@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>딱 4초 집중력 게임</title>
+<style>
+  :root {
+    --bg: #14161f;
+    --card: #1e2130;
+    --text: #f1f2f6;
+    --muted: #9aa0b4;
+    --accent: #ffb400;
+    --ok: #2ecc71;
+    --fail: #ff5c5c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    padding: 16px;
+  }
+  .wrap { width: 100%; max-width: 440px; text-align: center; }
+  h1 { margin: 0 0 8px; font-size: 28px; }
+  h1 span { color: var(--accent); }
+  .howto {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin: 12px 0 20px;
+    text-align: left;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .howto b { color: var(--text); }
+  .howto ol { margin: 4px 0 0; padding-left: 20px; }
+  #btn {
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    border: none;
+    font-size: 26px;
+    font-weight: bold;
+    font-family: inherit;
+    cursor: pointer;
+    background: var(--accent);
+    color: #222;
+    transition: transform 0.08s, background 0.2s;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #btn:active { transform: scale(0.95); }
+  #btn.running { background: #4a6cff; color: #fff; animation: pulse 1s infinite; }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(74,108,255,0.6); }
+    50% { box-shadow: 0 0 0 18px rgba(74,108,255,0); }
+  }
+  #time { font-size: 56px; font-weight: bold; margin: 20px 0 4px; min-height: 68px; font-variant-numeric: tabular-nums; }
+  #msg { font-size: 20px; min-height: 28px; }
+  .ok { color: var(--ok); }
+  .fail { color: var(--fail); }
+  /* 성공했을 때 나오는 무서운 화면 */
+  #scare {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    cursor: pointer;
+  }
+  #scare.show { display: flex; animation: flash 0.15s 3; }
+  #scare svg { width: min(90vw, 70vh); height: auto; animation: shake 0.1s infinite, zoom 0.4s ease-out; }
+  #scare p { color: #c00; font-size: 22px; font-weight: bold; margin-top: 12px; }
+  @keyframes flash { 50% { background: #a00; } }
+  @keyframes shake {
+    0% { transform: translate(0, 0) rotate(0); }
+    25% { transform: translate(-6px, 4px) rotate(-2deg); }
+    50% { transform: translate(5px, -5px) rotate(2deg); }
+    75% { transform: translate(-4px, -3px) rotate(-1deg); }
+  }
+  @keyframes zoom { from { scale: 0.2; } to { scale: 1; } }
+  .stats { margin-top: 20px; color: var(--muted); font-size: 15px; }
+  .stats b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>딱 <span>4초</span> 게임</h1>
+
+  <div class="howto">
+    <b>사용법</b>
+    <ol>
+      <li>동그란 버튼을 눌러 시작해요. (스페이스바도 돼요)</li>
+      <li>화면에 시간이 올라가요.</li>
+      <li>4.00초가 되는 순간 한 번 더 누르세요.</li>
+      <li><b>딱 4.00초</b>가 나와야 성공! 아니면 실패예요.</li>
+    </ol>
+  </div>
+
+  <button id="btn">시작</button>
+
+  <div id="time"></div>
+  <div id="msg"></div>
+
+  <div class="stats">
+    도전 <b id="tries">0</b>번 · 성공 <b id="wins">0</b>번 · 가장 가까운 기록 <b id="best">-</b>
+  </div>
+</div>
+
+<!-- 성공하면 나오는 무서운 사진 (코드로 직접 그린 그림) -->
+<div id="scare">
+  <svg viewBox="0 0 300 360" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="skin" cx="50%" cy="40%" r="60%">
+        <stop offset="0%" stop-color="#e8e4d8"/>
+        <stop offset="70%" stop-color="#a8a294"/>
+        <stop offset="100%" stop-color="#3a3630"/>
+      </radialGradient>
+      <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ff2a2a"/>
+        <stop offset="100%" stop-color="#300"/>
+      </radialGradient>
+    </defs>
+    <!-- 머리카락 -->
+    <path d="M30 150 Q20 20 150 15 Q280 20 270 150 L285 340 L240 260 L230 340 L200 270 L60 270 L70 340 L60 260 L15 340 Z" fill="#0a0a0a"/>
+    <!-- 얼굴 -->
+    <ellipse cx="150" cy="170" rx="95" ry="125" fill="url(#skin)"/>
+    <!-- 눈 구멍 -->
+    <ellipse cx="110" cy="140" rx="28" ry="34" fill="#000"/>
+    <ellipse cx="190" cy="140" rx="28" ry="34" fill="#000"/>
+    <!-- 빨간 눈동자 -->
+    <circle cx="112" cy="145" r="7" fill="url(#glow)"/>
+    <circle cx="188" cy="145" r="7" fill="url(#glow)"/>
+    <!-- 피눈물 -->
+    <path d="M100 172 Q98 210 104 240 Q110 210 108 172 Z" fill="#8b0000"/>
+    <path d="M196 172 Q194 200 199 225 Q204 200 203 172 Z" fill="#8b0000"/>
+    <!-- 입 -->
+    <path d="M95 225 Q150 200 205 225 Q200 300 150 305 Q100 300 95 225 Z" fill="#000"/>
+    <!-- 이빨 -->
+    <path d="M105 222 L115 245 L125 216 L135 242 L145 212 L155 242 L165 213 L175 244 L185 217 L195 240 L200 224 Z" fill="#ddd6c0"/>
+  </svg>
+  <p>딱 4초... 찾았다 👻 (누르면 닫혀요)</p>
+</div>
+
+<script>
+  const TARGET = 4.00;
+  const btn = document.getElementById("btn");
+  const timeEl = document.getElementById("time");
+  const msgEl = document.getElementById("msg");
+  const triesEl = document.getElementById("tries");
+  const winsEl = document.getElementById("wins");
+  const bestEl = document.getElementById("best");
+
+  let running = false;
+  let startTime = 0;
+  let tries = 0;
+  let wins = 0;
+  let bestDiff = null;
+  let bestTime = null;
+
+  // 시간이 흐르는 동안 화면의 숫자를 계속 바꿔 줌
+  function tick() {
+    if (!running) return;
+    const elapsed = (performance.now() - startTime) / 1000;
+    timeEl.textContent = elapsed.toFixed(2) + "초";
+    requestAnimationFrame(tick);
+  }
+
+  function press() {
+    if (!running) {
+      // 시작
+      running = true;
+      startTime = performance.now();
+      btn.textContent = "멈춰!";
+      btn.classList.add("running");
+      timeEl.className = "";
+      tick();
+      msgEl.textContent = "4.00초에 맞춰 누르세요!";
+      msgEl.className = "";
+    } else {
+      // 멈춤
+      running = false;
+      const elapsed = (performance.now() - startTime) / 1000;
+      const shown = Math.round(elapsed * 100) / 100;   // 소수 둘째 자리까지
+      const diff = Math.abs(shown - TARGET);
+      tries++;
+
+      btn.textContent = "다시";
+      btn.classList.remove("running");
+      timeEl.textContent = shown.toFixed(2) + "초";
+
+      if (shown.toFixed(2) === TARGET.toFixed(2)) {
+        wins++;
+        timeEl.className = "ok";
+        msgEl.textContent = "🎉 성공! 딱 4초!";
+        msgEl.className = "ok";
+        scare.classList.add("show");
+      } else {
+        timeEl.className = "fail";
+        const word = shown < TARGET ? "빨랐어요" : "늦었어요";
+        msgEl.textContent = "❌ 실패! " + diff.toFixed(2) + "초 " + word;
+        msgEl.className = "fail";
+      }
+
+      if (bestDiff === null || diff < bestDiff) {
+        bestDiff = diff;
+        bestTime = shown;
+      }
+      triesEl.textContent = tries;
+      winsEl.textContent = wins;
+      bestEl.textContent = bestTime.toFixed(2) + "초";
+    }
+  }
+
+  // 무서운 화면은 누르면 닫힘
+  const scare = document.getElementById("scare");
+  scare.addEventListener("click", () => scare.classList.remove("show"));
+
+  // 키보드로 생긴 클릭(detail === 0)은 무시해서 스페이스바가 두 번 눌리지 않게 함
+  btn.addEventListener("click", (e) => { if (e.detail !== 0) press(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (scare.classList.contains("show")) { scare.classList.remove("show"); return; }
+      press();
+    }
+  });
+</script>
+</body>
+</html>
